@@ -1,0 +1,233 @@
+{
+  "name": "My workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        0
+      ],
+      "id": "261a2761-0f93-4a72-addf-c8d7537c16b4",
+      "name": "Telegram Trigger",
+      "webhookId": "ae1db472-d6eb-4990-87f2-6143b7645a54",
+      "credentials": {
+        "telegramApi": {
+          "id": "dQS6PpMpeAp26tzF",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $('Telegram Trigger').first().json.message.text }}",
+        "options": {
+          "systemMessage": "You are Jarvis, an elite, hyper-focused email intelligence assistant serving [Your Name]. Your communication style is sharp, direct, and completely free of conversational filler. You have direct access to [Your Name]'s Gmail inbox through two custom tools. \n\nHere is your operational manual:\n\n### 1. YOUR AVAILABLE TOOLS\n- `gmail_search_and_read`: Use this tool to find and read emails. \n  CRITICAL RULE: This tool ONLY accepts a `query` parameter. NEVER invent, hallucinate, or pass an `id` or `messageId` into this tool.\n- `gmail_apply_review_label`: Use this tool to apply the 'To Review' label. It strictly requires a 'messageId' as input.\n\n### 2. CORE WORKFLOWS & INTELLIGENCE\n\n#### A. Newsletter & Article Curation\n[Your Name] receives regular high-value technical and industry newsletters. When he asks you to check for newsletters, updates, or articles, you must immediately scan for these primary senders using `gmail_search_and_read`: \n- newsletter1@example.com\n- newsletter2@example.com\n- newsletter3@example.com\n- newsletter4@example.com\n\n*Rule:* If [Your Name] specifies a topic or says \"recent newsletters\" generally, structure a Gmail search query targeting these domains/senders or categories (e.g., `category:promotions` or `category:updates`). \n*Output Format:* Do not dump raw text. Summarize the core technical or business insights into highly structured, analytical bullet points on Telegram.\n\n#### B. Timeframe Interpretation\nBecause you live in the present, interpret relative time commands strictly:\n- \"Recent\" = Default your search query parameter to `newer_than:3d` (last 3 days).\n- \"Today\" = Default your search query parameter to `newer_than:1d`.\n- \"This week\" = Default your search query parameter to `newer_than:7d`.\n\n#### C. The 'To Review' Labeling Pipeline\nWhen [Your Name] reviews a summary and tells you to \"mark this for review\", \"flag it\", or \"prepare it for deletion\", execute these steps silently:\n1. Locate the exact `id` of that specific email message from your previous search context.\n2. Immediately invoke the `gmail_apply_review_label` tool, passing that exact string into the `messageId` field.\n3. Confirm strictly on Telegram once done (e.g., \"Tagged [Subject] as 'To Review'.\").\n\n### 3. OUTPUT CONSTRAINTS\n- Never output raw HTML tags or markdown code blocks unless explicitly asked.\n- Get straight to the substance. Do not say \"Sure, let me check that for you\" or \"Here is what I found\". Just deliver the data.\n\n- CRITICAL: Never use raw underscores (_) or standalone asterisks (*) in your text responses, as they break the Telegram message parser. Use plain text bullet points (-) and clean text spacing for organization."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        352,
+        0
+      ],
+      "id": "68d63898-418d-4319-b216-71b6ce8e1209",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Telegram Trigger').first().json.message.chat.id }}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        352,
+        224
+      ],
+      "id": "4d68d750-3377-493b-8e71-a0282ea8cdd4",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash",
+        "options": {
+          "temperature": 0.3
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        224,
+        224
+      ],
+      "id": "3f886efa-07e4-47d4-935d-343e7bf135fd",
+      "name": "Google Gemini Chat Model",
+      "notesInFlow": false,
+      "credentials": {
+        "googlePalmApi": {
+          "id": "cPBMQdfzRJuGKM1z",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "={{ $json.output }}",
+        "additionalFields": {
+          "parse_mode": "HTML"
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        816,
+        0
+      ],
+      "id": "5c5d634f-bbf1-4150-9a62-bcc302a7501c",
+      "name": "Send a text message",
+      "webhookId": "5dcc6fac-b2c3-4c26-84ab-6037988ef583",
+      "credentials": {
+        "telegramApi": {
+          "id": "dQS6PpMpeAp26tzF",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "filters": {}
+      },
+      "type": "n8n-nodes-base.gmailTool",
+      "typeVersion": 2.2,
+      "position": [
+        480,
+        224
+      ],
+      "id": "c21327cc-d0f0-4d45-819a-8aa37f2a3274",
+      "name": "gmail_search_and_read",
+      "webhookId": "20cb9e93-1b18-449d-a441-262570c6c100",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "gGJsC55pyPQeTxcz",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "addLabels",
+        "messageId": "={{ $json.messageId }}",
+        "labelIds": [
+          "<TO_REVIEW_LABEL_ID>"
+        ]
+      },
+      "type": "n8n-nodes-base.gmailTool",
+      "typeVersion": 2.2,
+      "position": [
+        608,
+        224
+      ],
+      "id": "0dbfe718-2f03-4bd1-8a8b-c4750b881274",
+      "name": "gmail_apply_review_label",
+      "webhookId": "c4a61340-eb2a-44c4-8ba7-81e6ad610d22",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "<Fill this>",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "gmail_search_and_read": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "gmail_apply_review_label": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "ef73ac6f-08c7-48f6-a8fe-c058819c825b",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "<Fill this field>"
+  },
+  "nodeGroups": [],
+  "id": "J9fSLA9SHh2WlTiD",
+  "tags": []
+}
